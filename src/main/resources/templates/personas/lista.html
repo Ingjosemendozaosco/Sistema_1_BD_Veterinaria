@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{admin/layout_admin :: head('CRUD - Clientes')}"></head>
+<body class="admin-body">
+<div class="admin-wrapper">
+
+    <nav th:replace="~{admin/layout_admin :: topbar}"></nav>
+
+    <div class="admin-main">
+        <aside th:replace="~{admin/layout_admin :: sidebar('clientes', 'crud')}"></aside>
+
+        <!-- ====== Contenido ====== -->
+        <main class="admin-content">
+            <div class="admin-content-inner">
+
+                <!-- Encabezado -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div>
+                        <h2 class="fw-bold mb-0"><i class="bi bi-people text-primary"></i> Clientes</h2>
+                        <p class="text-muted mb-0">Gestion de personas (CRUD)</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/personas(orden=${ordenSiguiente})}" class="btn btn-outline-primary"
+                           th:title="${ordenActual == 'fifo'} ? 'Cambiar a orden descendente (ID mayor primero)' : 'Cambiar a orden ascendente (ID menor primero)'">
+                            <i class="bi bi-arrow-down-up"></i>
+                            <span>Cambiar orden</span>
+                        </a>
+                        <a th:href="@{/personas/nuevo}" class="btn btn-primary">
+                            <i class="bi bi-person-plus"></i> Nueva Persona
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Tarjeta con toolbar de busqueda + filtros -->
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-12">
+                                <span class="badge rounded-pill"
+                                      th:classappend="${ordenActual == 'fifo'} ? 'bg-primary' : 'bg-dark'"
+                                      th:text="${ordenActual == 'fifo'} ? 'Orden: ID ascendente (menor primero)' : 'Orden: ID descendente (mayor primero)'"></span>
+                            </div>
+                            <!-- Buscador -->
+                            <div class="col-md-5">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white">
+                                        <i class="bi bi-search text-muted"></i>
+                                    </span>
+                                    <input type="text" id="buscadorPersonas" class="form-control"
+                                           placeholder="Buscar por DNI, nombre, correo o celular...">
+                                </div>
+                            </div>
+                            <!-- Filtro estado -->
+                            <div class="col-md-3">
+                                <select id="filtroEstado" class="form-select">
+                                    <option value="">Todos los estados</option>
+                                    <option value="Activo">Activos</option>
+                                    <option value="Inactivo">Inactivos</option>
+                                </select>
+                            </div>
+                            <!-- INI - Filtro Distrito oculto visualmente por requerimiento del usuario -->
+                            <!--
+                            <div class="col-md-3">
+                                <select id="filtroDistrito" class="form-select">
+                                    <option value="">Todos los distritos</option>
+                                    <option th:each="d : ${personas}"
+                                            th:if="${d.distrito != null}"
+                                            th:value="${d.distrito.nomdistrito}"
+                                            th:text="${d.distrito.nomdistrito}"></option>
+                                </select>
+                            </div>
+                            -->
+                            <!-- FIN - Filtro Distrito oculto -->
+                            <!-- Contador -->
+                            <div class="col-md-1 text-end">
+                                <span class="badge bg-primary fs-6" id="contadorResultados">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabla -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" id="tablaPersonas">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>DNI</th>
+                                        <th>Nombre Completo</th>
+                                        <th>Correo</th>
+                                        <th>Celular</th>
+                                        <!-- INI - Columna Distrito oculta visualmente por requerimiento del usuario -->
+                                        <!-- <th>Distrito</th> -->
+                                        <!-- FIN - Columna Distrito oculta -->
+                                        <th>Usuario</th>
+                                        <th>Estado</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="p, stat : ${personas}" class="fila-persona">
+                                        <td class="fw-semibold" th:text="${p.idpersona}"></td>
+                                        <td class="fw-semibold" th:text="${p.dni}"></td>
+                                        <td th:text="${p.nombre + ' ' + p.apePaterno + ' ' + p.apeMaterno}"></td>
+                                        <td th:text="${p.correo}"></td>
+                                        <td th:text="${p.celular}"></td>
+                                        <!-- INI - Celda Distrito oculta visualmente por requerimiento del usuario -->
+                                        <!-- <td th:text="${p.distrito != null ? p.distrito.nomdistrito : '-'}"></td> -->
+                                        <!-- FIN - Celda Distrito oculta -->
+                                        <td>
+                                            <span th:if="${p.usucre != null and usuariosMap.containsKey(p.usucre)}"
+                                                  class="badge bg-success"
+                                                  th:title="${usuariosMap[p.usucre]['nomtipoAcceso']}">
+                                                <i class="bi bi-person-check"></i>
+                                                <span th:text="${usuariosMap[p.usucre]['logeo']}">user</span>
+                                            </span>
+                                            <span th:unless="${p.usucre != null and usuariosMap.containsKey(p.usucre)}"
+                                                  class="badge bg-warning text-dark"
+                                                  title="Esta persona no tiene usuario">
+                                                <i class="bi bi-person-x"></i> Sin usuario
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge estado-badge"
+                                                  th:classappend="${p.estado == '1'} ? 'bg-success' : 'bg-secondary'"
+                                                  th:text="${p.estado == '1'} ? 'Activo' : 'Inactivo'"></span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a th:href="@{/personas/editar/{id}(id=${p.idpersona})}"
+                                               class="btn btn-sm btn-outline-warning" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a th:href="@{/personas/eliminar/{id}(id=${p.idpersona})}"
+                                               class="btn btn-sm btn-outline-danger"
+                                               onclick="return confirm('Seguro que desea desactivar esta persona?')"
+                                               title="Desactivar">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <tr id="filaVacia" style="display:none">
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            <i class="bi bi-emoji-frown fs-4"></i>
+                                            <div>No se encontraron resultados</div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(personas)}">
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            No hay personas registradas
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <footer class="admin-footer">
+                <small>&copy; 2026 Veterinaria Castillon &mdash; Sistema de Gestion</small>
+            </footer>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{admin/layout_admin :: scripts}"></div>
+<script>
+    (function () {
+        var input = document.getElementById('buscadorPersonas');
+        var filtroEstado = document.getElementById('filtroEstado');
+        var filas = document.querySelectorAll('.fila-persona');
+        var contador = document.getElementById('contadorResultados');
+        var filaVacia = document.getElementById('filaVacia');
+
+        function filtrar() {
+            var texto = input.value.toLowerCase().trim();
+            var estado = filtroEstado.value;
+            var visibles = 0;
+
+            filas.forEach(function (fila) {
+                var celdas = fila.querySelectorAll('td');
+                var dni = (celdas[1] ? celdas[1].textContent : '').toLowerCase();
+                var nombre = (celdas[2] ? celdas[2].textContent : '').toLowerCase();
+                var correo = (celdas[3] ? celdas[3].textContent : '').toLowerCase();
+                var celular = (celdas[4] ? celdas[4].textContent : '').toLowerCase();
+                // INI - distrito oculto (la celda de distrito ya no existe)
+                // FIN - distrito oculto
+                var estadoTd = celdas[6] ? celdas[6].textContent.trim() : '';
+
+                var coincideTexto = !texto
+                    || dni.includes(texto)
+                    || nombre.includes(texto)
+                    || correo.includes(texto)
+                    || celular.includes(texto);
+                var coincideEstado = !estado || estadoTd === estado;
+                // INI - filtro de distrito deshabilitado visualmente
+                // FIN - filtro de distrito deshabilitado
+
+                if (coincideTexto && coincideEstado) {
+                    fila.style.display = '';
+                    visibles++;
+                } else {
+                    fila.style.display = 'none';
+                }
+            });
+
+            contador.textContent = visibles;
+            if (filaVacia) filaVacia.style.display = visibles === 0 ? '' : 'none';
+        }
+
+        if (input) input.addEventListener('keyup', filtrar);
+        if (filtroEstado) filtroEstado.addEventListener('change', filtrar);
+        // INI - listener del filtro distrito deshabilitado
+        // if (filtroDistrito) filtroDistrito.addEventListener('change', filtrar);
+        // FIN - listener del filtro distrito deshabilitado
+        filtrar();
+    })();
+</script>
+</body>
+</html>

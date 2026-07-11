@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{admin/layout_admin :: head('Dashboard de Productos')}"></head>
+<body class="admin-body">
+<div class="admin-wrapper">
+
+    <nav th:replace="~{admin/layout_admin :: topbar}"></nav>
+
+    <div class="admin-main">
+        <aside th:replace="~{admin/layout_admin :: sidebar('productos', 'dashboard')}"></aside>
+
+        <!-- ====== Contenido ====== -->
+        <main class="admin-content">
+            <div class="admin-content-inner">
+                <!-- Encabezado -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow text-success"></i> Dashboard de Productos</h2>
+                        <p class="text-muted mb-0">Estadisticas e indicadores del inventario</p>
+                    </div>
+                    <a th:href="@{/productos}" class="btn btn-success">
+                        <i class="bi bi-table"></i> Ir al CRUD
+                    </a>
+                </div>
+
+                <!-- Tarjetas de estadisticas -->
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card stat-card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="stat-icon text-success"><i class="bi bi-box-seam"></i></div>
+                                <div>
+                                    <div class="stat-value text-success" th:text="${totalActivos}">0</div>
+                                    <div class="stat-label text-muted">Activos</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card stat-card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="stat-icon text-secondary"><i class="bi bi-archive"></i></div>
+                                <div>
+                                    <div class="stat-value text-secondary" th:text="${totalInactivos}">0</div>
+                                    <div class="stat-label text-muted">Inactivos</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card stat-card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="stat-icon text-warning"><i class="bi bi-exclamation-triangle"></i></div>
+                                <div>
+                                    <div class="stat-value text-warning" th:text="${stockBajo}">0</div>
+                                    <div class="stat-label text-muted">Stock Bajo (≤ 10)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card stat-card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="stat-icon text-info"><i class="bi bi-boxes"></i></div>
+                                <div>
+                                    <div class="stat-value text-info" th:text="${totalStock}">0</div>
+                                    <div class="stat-label text-muted">Stock Total</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Productos por categoria -->
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 fw-bold py-3">
+                                <i class="bi bi-tags text-success"></i> Productos por Categoria
+                            </div>
+                            <div class="card-body">
+                                <div th:if="${#lists.isEmpty(porCategoria)}" class="text-muted text-center py-4">
+                                    No hay datos disponibles
+                                </div>
+                                <div th:each="cat : ${porCategoria}" class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span th:text="${cat['nombre']}">Categoria</span>
+                                        <span class="fw-bold" th:text="${cat['cantidad']}">0</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-success"
+                                             th:style="'width:' + ${cat['porcentaje']} + '%'"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top productos con mas stock -->
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 fw-bold py-3">
+                                <i class="bi bi-bar-chart text-success"></i> Top 5 con Mayor Stock
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Producto</th>
+                                                <th>Categoria</th>
+                                                <th class="text-end">Stock</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="p, stat : ${topStock}">
+                                                <td th:text="${stat.count}">1</td>
+                                                <td th:text="${p.nomproducto}">Producto</td>
+                                                <td th:text="${p.categoria != null ? p.categoria.nomcategoria : '-'}">Cat</td>
+                                                <td class="text-end fw-bold" th:text="${p.stockActual}">0</td>
+                                            </tr>
+                                            <tr th:if="${#lists.isEmpty(topStock)}">
+                                                <td colspan="4" class="text-center text-muted py-4">Sin productos</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Productos con stock bajo (alertas) -->
+                <div class="card border-0 shadow-sm mt-4">
+                    <div class="card-header bg-white border-0 fw-bold py-3">
+                        <i class="bi bi-exclamation-octagon text-warning"></i> Productos con Stock Bajo
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-warning">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Producto</th>
+                                        <th>Categoria</th>
+                                        <th>Unidad</th>
+                                        <th>Precio Unit.</th>
+                                        <th>Stock</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="p, stat : ${productosBajoStock}">
+                                        <td th:text="${stat.count}">1</td>
+                                        <td th:text="${p.nomproducto}">Producto</td>
+                                        <td th:text="${p.categoria != null ? p.categoria.nomcategoria : '-'}">Cat</td>
+                                        <td th:text="${p.unidadMedida != null ? p.unidadMedida.nomunidadMedida : '-'}">Unidad</td>
+                                        <td th:text="${p.precioUnitario != null ? #numbers.formatCurrency(p.precioUnitario) : '-'}">S/0</td>
+                                        <td><span class="badge bg-warning text-dark" th:text="${p.stockActual}">0</span></td>
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${p.estado == '1'} ? 'bg-success' : 'bg-secondary'"
+                                                  th:text="${p.estado == '1'} ? 'Activo' : 'Inactivo'"></span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(productosBajoStock)}">
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            <i class="bi bi-check-circle text-success"></i> Todos los productos tienen buen stock
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <footer class="admin-footer">
+                <small>&copy; 2026 Veterinaria Castillon &mdash; Sistema de Gestion</small>
+            </footer>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{admin/layout_admin :: scripts}"></div>
+</body>
+</html>

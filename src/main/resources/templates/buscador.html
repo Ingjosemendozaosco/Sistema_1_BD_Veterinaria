@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Buscador')}"></head>
+<body class="bus-page">
+    <!-- Header llamativo -->
+    <header class="bus-header">
+        <div class="bus-header-bg"></div>
+        <div class="bus-header-content">
+            <div class="bus-header-left">
+                <div class="bus-header-icon">
+                    <i class="bi bi-search-heart"></i>
+                </div>
+                <div>
+                    <h1 class="bus-header-title">B&uacute;squeda de Productos y Usuarios</h1>
+                    <p class="bus-header-sub">Encuentra personas, productos y m&aacute;s en la base de datos</p>
+                </div>
+            </div>
+            <div class="bus-header-right">
+                <span class="bus-header-user" sec:authorize="isAuthenticated()">
+                    <i class="bi bi-person-circle"></i>
+                    <span sec:authentication="name">usuario</span>
+                </span>
+                <form th:action="@{/logout}" method="post" class="d-inline">
+                    <button type="submit" class="bus-header-logout">
+                        <i class="bi bi-box-arrow-right"></i> Salir
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="bus-header-wave">
+            <svg viewBox="0 0 1440 100" preserveAspectRatio="none">
+                <path d="M0,50 C320,120 520,0 720,50 C920,100 1120,0 1440,50 L1440,100 L0,100 Z" fill="#f5f7fa"/>
+            </svg>
+        </div>
+    </header>
+
+    <div class="bus-container">
+
+        <!-- Barra de tokens -->
+        <div class="bus-token-bar">
+            <div class="token-bar-content">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="token-icon">
+                        <i class="bi bi-coin"></i>
+                    </div>
+                    <div>
+                        <span class="token-label">Tokens disponibles</span>
+                        <div class="token-count">
+                            <span class="token-number" th:text="${tokens}">5</span>
+                            <span class="token-text">restantes</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="token-refresh" id="tokenCountdown"
+                     th:attr="data-segundos=${segundosRecarga != null ? segundosRecarga : 0}">
+                    <span class="token-label">Pr&oacute;xima recarga</span>
+                    <div class="token-timer-row">
+                        <i class="bi bi-clock-history"></i>
+                        <strong class="token-timer-value">--:--:--</strong>
+                    </div>
+                    <small>Cada 5 horas</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestañas -->
+        <ul class="bus-tabs" id="buscadorTabs" role="tablist">
+            <li class="bus-tab-item" role="presentation">
+                <button class="bus-tab-link active" id="tab-personas" data-bs-toggle="pill"
+                        data-bs-target="#apartado-personas" type="button" role="tab">
+                    <i class="bi bi-people"></i>
+                    <span>Personas</span>
+                </button>
+            </li>
+            <li class="bus-tab-item" role="presentation">
+                <button class="bus-tab-link" id="tab-productos" data-bs-toggle="pill"
+                        data-bs-target="#apartado-productos" type="button" role="tab">
+                    <i class="bi bi-box-seam"></i>
+                    <span>Productos</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- ====== PERSONAS ====== -->
+            <div class="tab-pane fade show active" id="apartado-personas" role="tabpanel">
+                <div class="bus-search-card bus-search-info">
+                    <div class="bus-search-header">
+                        <i class="bi bi-people"></i> Buscar Persona
+                    </div>
+                    <div class="bus-search-body">
+                        <form th:action="@{/buscador/personas}" method="post" id="formPersonas">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <div class="bus-input-group position-relative">
+                                <i class="bi bi-search bus-input-icon"></i>
+                                <input type="text" class="bus-input" name="q" id="inputPersonas"
+                                       placeholder="Buscar por nombre, apellido o DNI..."
+                                       th:value="${qPersonas}" autofocus autocomplete="off">
+                                <button type="submit" class="bus-btn bus-btn-info bus-btn-submit">
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                                <button type="button" class="bus-btn bus-btn-clear" onclick="limpiarBusqueda('formPersonas')" title="Limpiar">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                                <div class="autocomplete-dropdown" id="dropdownPersonas"></div>
+                            </div>
+                            <small class="bus-input-hint">
+                                <i class="bi bi-info-circle"></i> Escribe para ver sugerencias &middot; Cada b&uacute;squeda consume 1 token
+                            </small>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Resultados personas -->
+                <div th:if="${resultadosPersonas != null}">
+                    <div class="bus-resultados-header">
+                        <span><i class="bi bi-list-check"></i> Resultados</span>
+                        <span class="bus-badge" th:text="${resultadosPersonas.size()}">0</span>
+                    </div>
+
+                    <div th:if="${resultadosPersonas.isEmpty()}" class="bus-empty">
+                        <i class="bi bi-search"></i>
+                        <p>No se encontraron personas.</p>
+                    </div>
+
+                    <div class="bus-grid" th:unless="${resultadosPersonas.isEmpty()}">
+                        <div class="bus-card bus-card-persona bus-stagger" th:each="p : ${resultadosPersonas}"
+                             th:attr="data-tipo='persona',
+                                      data-id=${p.idpersona},
+                                      data-nombre=${p.nombre},
+                                      data-apepaterno=${p.apePaterno},
+                                      data-apematerno=${p.apeMaterno},
+                                      data-dni=${p.dni},
+                                      data-genero=${p.genero},
+                                      data-fechnac=${p.fechnac},
+                                      data-direccion=${p.direccion},
+                                      data-celular=${p.celular},
+                                      data-correo=${p.correo},
+                                      data-distrito=${p.distrito != null ? p.distrito.nomdistrito : ''},
+                                      data-estcivil=${p.estCivil}">
+                            <div class="bus-card-top">
+                                <div class="bus-avatar">
+                                    <img th:if="${p.genero == 'F'}"
+                                         th:src="@{/img/femenino.png}" alt="Femenino">
+                                    <img th:unless="${p.genero == 'F'}"
+                                         th:src="@{/img/masculino.png}" alt="Masculino">
+                                </div>
+                                <div class="bus-card-info">
+                                    <h6 class="bus-card-name" th:text="${p.nombre + ' ' + p.apePaterno + ' ' + p.apeMaterno}">Nombre</h6>
+                                    <span class="bus-card-id">#<span th:text="${p.idpersona}">0</span></span>
+                                </div>
+                                <span class="bus-estado-activo"><i class="bi bi-check-circle-fill"></i> Activo</span>
+                            </div>
+                            <div class="bus-card-body">
+                                <div class="bus-card-row">
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-credit-card-2-front"></i> DNI</span>
+                                        <span class="bus-card-value" th:text="${p.dni != null ? p.dni : '-'}">-</span>
+                                    </div>
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-phone"></i> Celular</span>
+                                        <span class="bus-card-value" th:text="${p.celular != null ? p.celular : '-'}">-</span>
+                                    </div>
+                                </div>
+                                <div class="bus-card-row">
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-envelope"></i> Correo</span>
+                                        <span class="bus-card-value bus-truncate" th:text="${p.correo != null ? p.correo : '-'}">-</span>
+                                    </div>
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-geo-alt"></i> Distrito</span>
+                                        <span class="bus-card-value" th:text="${p.distrito != null ? p.distrito.nomdistrito : '-'}">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== PRODUCTOS ====== -->
+            <div class="tab-pane fade" id="apartado-productos" role="tabpanel">
+                <div class="bus-search-card bus-search-success">
+                    <div class="bus-search-header">
+                        <i class="bi bi-box-seam"></i> Buscar Producto
+                    </div>
+                    <div class="bus-search-body">
+                        <form th:action="@{/buscador/productos}" method="post" id="formProductos">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <div class="bus-input-group position-relative">
+                                <i class="bi bi-search bus-input-icon"></i>
+                                <input type="text" class="bus-input" name="q" id="inputProductos"
+                                       placeholder="Buscar por nombre o descripci&oacute;n..."
+                                       th:value="${qProductos}" autocomplete="off">
+                                <button type="submit" class="bus-btn bus-btn-success bus-btn-submit">
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                                <button type="button" class="bus-btn bus-btn-clear" onclick="limpiarBusqueda('formProductos')" title="Limpiar">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                                <div class="autocomplete-dropdown" id="dropdownProductos"></div>
+                            </div>
+                            <small class="bus-input-hint">
+                                <i class="bi bi-info-circle"></i> Escribe para ver sugerencias &middot; Cada b&uacute;squeda consume 1 token
+                            </small>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Resultados productos -->
+                <div th:if="${resultadosProductos != null}">
+                    <div class="bus-resultados-header">
+                        <span><i class="bi bi-list-check"></i> Resultados</span>
+                        <span class="bus-badge" th:text="${resultadosProductos.size()}">0</span>
+                    </div>
+
+                    <div th:if="${resultadosProductos.isEmpty()}" class="bus-empty">
+                        <i class="bi bi-search"></i>
+                        <p>No se encontraron productos.</p>
+                    </div>
+
+                    <div class="bus-grid" th:unless="${resultadosProductos.isEmpty()}">
+                        <div class="bus-card bus-card-producto bus-stagger" th:each="p : ${resultadosProductos}"
+                             th:attr="data-tipo='producto',
+                                      data-id=${p.idproducto},
+                                      data-nombre=${p.nomproducto},
+                                      data-descripcion=${p.descripcion},
+                                      data-categoria=${p.categoria != null ? p.categoria.nomcategoria : ''},
+                                      data-unidad=${p.unidadMedida != null ? p.unidadMedida.nomunidadMedida : ''},
+                                      data-precio=${p.precioUnitario},
+                                      data-stock=${p.stockActual}">
+                            <div class="bus-card-top">
+                                <div class="bus-avatar bus-avatar-producto">
+                                    <img th:src="@{/img/producto.webp}" alt="Producto">
+                                </div>
+                                <div class="bus-card-info">
+                                    <h6 class="bus-card-name" th:text="${p.nomproducto}">Producto</h6>
+                                    <span class="bus-card-id">#<span th:text="${p.idproducto}">0</span></span>
+                                </div>
+                                <span class="bus-estado-activo"><i class="bi bi-check-circle-fill"></i> Activo</span>
+                            </div>
+                            <div class="bus-card-body">
+                                <p class="bus-descripcion" th:text="${p.descripcion != null ? p.descripcion : 'Sin descripci&oacute;n'}">...</p>
+                                <div class="bus-card-row">
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-tags"></i> Categoria</span>
+                                        <span class="bus-card-value" th:text="${p.categoria != null ? p.categoria.nomcategoria : '-'}">-</span>
+                                    </div>
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-rulers"></i> Unidad</span>
+                                        <span class="bus-card-value" th:text="${p.unidadMedida != null ? p.unidadMedida.nomunidadMedida : '-'}">-</span>
+                                    </div>
+                                </div>
+                                <div class="bus-card-row">
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-cash-coin"></i> Precio</span>
+                                        <span class="bus-card-value bus-card-precio"
+                                              th:text="${p.precioUnitario != null ? #numbers.formatCurrency(p.precioUnitario) : '-'}">-</span>
+                                    </div>
+                                    <div class="bus-card-item">
+                                        <span class="bus-card-label"><i class="bi bi-boxes"></i> Stock</span>
+                                        <span class="bus-card-value" th:text="${p.stockActual != null ? p.stockActual : '-'}">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal detalle -->
+    <div class="modal fade" id="detalleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bus-modal">
+                <div class="bus-modal-header" id="detalleHeader">
+                    <div class="bus-modal-icon" id="detalleIconWrap">
+                        <i class="bi" id="detalleIcon"></i>
+                    </div>
+                    <div class="bus-modal-header-text">
+                        <h5 class="bus-modal-title" id="detalleTitulo"></h5>
+                        <span class="bus-modal-badge" id="detalleBadge"></span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body bus-modal-body" id="detalleBody">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{layout :: footer}"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div th:replace="~{fragments/notificaciones :: notificaciones}"></div>
+    <div th:replace="~{fragments/notificaciones :: prevenirDoubleSubmit}"></div>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var buscoProductos = /*[[${qProductos != null}]]*/ false;
+        if (buscoProductos) {
+            var el = document.getElementById('tab-productos');
+            if (el) new bootstrap.Tab(el).show();
+        }
+
+        function formatearSegundos(total) {
+            total = Math.max(0, parseInt(total, 10) || 0);
+            var horas = Math.floor(total / 3600);
+            var minutos = Math.floor((total % 3600) / 60);
+            var segundos = total % 60;
+            return String(horas).padStart(2, '0') + ':'
+                + String(minutos).padStart(2, '0') + ':'
+                + String(segundos).padStart(2, '0');
+        }
+
+        (function iniciarContadorTokens() {
+            var contador = document.getElementById('tokenCountdown');
+            if (!contador) return;
+
+            var valor = contador.querySelector('.token-timer-value');
+            var segundosRestantes = parseInt(contador.getAttribute('data-segundos'), 10) || 0;
+
+            function pintar() {
+                if (valor) {
+                    valor.textContent = formatearSegundos(segundosRestantes);
+                }
+                if (segundosRestantes <= 0) {
+                    contador.classList.add('token-refresh-ready');
+                    if (valor) {
+                        valor.textContent = '00:00:00';
+                    }
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 1000);
+                    return false;
+                }
+                segundosRestantes -= 1;
+                return true;
+            }
+
+            if (pintar()) {
+                var intervalo = setInterval(function () {
+                    if (!pintar()) {
+                        clearInterval(intervalo);
+                    }
+                }, 1000);
+            }
+        })();
+        var debounceTimers = {};
+
+        function setupAutocomplete(inputId, dropdownId, apiUrl, buildItem) {
+            var input = document.getElementById(inputId);
+            var dropdown = document.getElementById(dropdownId);
+            if (!input || !dropdown) return;
+
+            input.addEventListener('input', function () {
+                var q = input.value.trim();
+                clearTimeout(debounceTimers[inputId]);
+                if (q.length === 0) {
+                    dropdown.innerHTML = '';
+                    dropdown.classList.remove('show');
+                    return;
+                }
+                debounceTimers[inputId] = setTimeout(function () {
+                    fetch(apiUrl + '?q=' + encodeURIComponent(q))
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (!data || data.length === 0) {
+                                dropdown.innerHTML = '';
+                                dropdown.classList.remove('show');
+                                return;
+                            }
+                            dropdown.innerHTML = '';
+                            data.forEach(function (item) {
+                                dropdown.appendChild(buildItem(item, q));
+                            });
+                            dropdown.classList.add('show');
+                        })
+                        .catch(function () {
+                            dropdown.classList.remove('show');
+                        });
+                }, 300);
+            });
+
+            dropdown.addEventListener('click', function (e) {
+                var item = e.target.closest('.ac-item');
+                if (item) {
+                    input.value = item.getAttribute('data-value');
+                    dropdown.innerHTML = '';
+                    dropdown.classList.remove('show');
+                    input.form.submit();
+                }
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.remove('show');
+                }
+            });
+
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') dropdown.classList.remove('show');
+            });
+        }
+
+        setupAutocomplete('inputPersonas', 'dropdownPersonas', '/api/personas/buscar',
+            function (item, q) {
+                var div = document.createElement('div');
+                div.className = 'ac-item';
+                div.setAttribute('data-value', item.nombre);
+                var generoIcon = item.genero === 'F'
+                    ? '<img src="/img/femenino.png" class="ac-avatar"/>'
+                    : '<img src="/img/masculino.png" class="ac-avatar"/>';
+                div.innerHTML = generoIcon
+                    + '<div class="ac-text">'
+                    + '<strong>' + resaltar(item.nombre, q) + '</strong>'
+                    + '<small> DNI: ' + (item.dni || '-') + '</small>'
+                    + '</div>';
+                return div;
+            }
+        );
+
+        setupAutocomplete('inputProductos', 'dropdownProductos', '/api/productos/buscar',
+            function (item, q) {
+                var div = document.createElement('div');
+                div.className = 'ac-item';
+                div.setAttribute('data-value', item.nombre);
+                div.innerHTML = '<img src="/img/producto.webp" class="ac-avatar"/>'
+                    + '<div class="ac-text">'
+                    + '<strong>' + resaltar(item.nombre, q) + '</strong>'
+                    + '<small> ' + (item.categoria || '') + (item.precio ? ' &middot; S/' + item.precio : '') + '</small>'
+                    + '</div>';
+                return div;
+            }
+        );
+
+        function resaltar(texto, q) {
+            if (!q) return texto;
+            var regex = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+            return texto.replace(regex, '<mark class="ac-highlight">$1</mark>');
+        }
+
+        function limpiarBusqueda(formId) {
+            var form = document.getElementById(formId);
+            if (form) {
+                form.querySelector('input[name="q"]').value = '';
+                form.submit();
+            }
+        }
+
+        // Stagger animation for result cards
+        (function() {
+            var cards = document.querySelectorAll('.bus-stagger');
+            cards.forEach(function(card, i) {
+                card.style.animationDelay = (i * 0.08) + 's';
+            });
+        })();
+
+        // Modal detalle
+        document.addEventListener('click', function (e) {
+            var card = e.target.closest('.bus-card');
+            if (!card) return;
+            var tipo = card.getAttribute('data-tipo');
+            if (!tipo) return;
+            var modal = new bootstrap.Modal(document.getElementById('detalleModal'));
+            if (tipo === 'persona') {
+                llenarModalPersona(card);
+            } else if (tipo === 'producto') {
+                llenarModalProducto(card);
+            }
+            modal.show();
+        });
+
+        function llenarModalPersona(card) {
+            var d = function (k) { return card.getAttribute('data-' + k) || '-'; };
+            var genero = d('genero');
+            var esMujer = genero === 'F';
+            var header = document.getElementById('detalleHeader');
+            header.className = 'bus-modal-header bus-modal-header-info';
+            document.getElementById('detalleIconWrap').innerHTML = esMujer
+                ? '<img src="/img/femenino.png" class="ac-avatar"/>'
+                : '<img src="/img/masculino.png" class="ac-avatar"/>';
+            document.getElementById('detalleTitulo').textContent = d('nombre') + ' ' + d('apepaterno') + ' ' + d('apematerno');
+            document.getElementById('detalleBadge').textContent = '#' + d('id') + ' \u00B7 ' + d('dni');
+            document.getElementById('detalleBody').innerHTML =
+                '<div class="bus-modal-grid">'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-credit-card-2-front"></i> DNI</span><span class="bus-modal-value">' + d('dni') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-gender-ambiguous"></i> G\u00E9nero</span><span class="bus-modal-value">' + (esMujer ? 'Femenino' : 'Masculino') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-calendar"></i> Fec. Nacimiento</span><span class="bus-modal-value">' + d('fechnac') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-heart"></i> Estado Civil</span><span class="bus-modal-value">' + d('estcivil') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-phone"></i> Celular</span><span class="bus-modal-value">' + d('celular') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-envelope"></i> Correo</span><span class="bus-modal-value">' + d('correo') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-geo-alt"></i> Direcci\u00F3n</span><span class="bus-modal-value">' + d('direccion') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-pin-map"></i> Distrito</span><span class="bus-modal-value">' + d('distrito') + '</span></div>'
+                + '</div>';
+        }
+
+        function llenarModalProducto(card) {
+            var d = function (k) { return card.getAttribute('data-' + k) || '-'; };
+            var header = document.getElementById('detalleHeader');
+            header.className = 'bus-modal-header bus-modal-header-success';
+            document.getElementById('detalleIconWrap').innerHTML = '<img src="/img/producto.webp" class="ac-avatar"/>';
+            document.getElementById('detalleTitulo').textContent = d('nombre');
+            document.getElementById('detalleBadge').textContent = '#' + d('id');
+            var precio = d('precio');
+            if (precio && precio !== '-') {
+                try { precio = 'S/ ' + parseFloat(precio).toFixed(2); } catch(e) {}
+            }
+            document.getElementById('detalleBody').innerHTML =
+                '<div class="bus-modal-grid">'
+                + '<div class="bus-modal-field full"><span class="bus-modal-label"><i class="bi bi-card-text"></i> Descripci\u00F3n</span><span class="bus-modal-value">' + d('descripcion') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-tags"></i> Categor\u00EDa</span><span class="bus-modal-value">' + d('categoria') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-rulers"></i> Unidad</span><span class="bus-modal-value">' + d('unidad') + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-cash-coin"></i> Precio Unitario</span><span class="bus-modal-value">' + precio + '</span></div>'
+                + '<div class="bus-modal-field"><span class="bus-modal-label"><i class="bi bi-boxes"></i> Stock Actual</span><span class="bus-modal-value">' + d('stock') + '</span></div>'
+                + '</div>';
+        }
+        /*]]>*/
+    </script>
+</body>
+</html>

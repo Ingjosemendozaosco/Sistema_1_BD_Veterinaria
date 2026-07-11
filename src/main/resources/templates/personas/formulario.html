@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{admin/layout_admin :: head('Formulario - Cliente')}"></head>
+<body class="admin-body">
+<div class="admin-wrapper">
+
+    <nav th:replace="~{admin/layout_admin :: topbar}"></nav>
+
+    <div class="admin-main">
+        <aside th:replace="~{admin/layout_admin :: sidebar('clientes', 'crud')}"></aside>
+
+        <!-- ====== Contenido ====== -->
+        <main class="admin-content">
+            <div class="admin-content-inner">
+
+                <!-- Encabezado -->
+                <div class="d-flex flex-wrap align-items-center mb-3 gap-2">
+                    <a th:href="@{/personas}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Volver
+                    </a>
+                    <div>
+                        <h2 class="fw-bold mb-0">
+                            <span th:if="${esNuevo}"><i class="bi bi-person-plus text-primary"></i> Nueva Persona</span>
+                            <span th:unless="${esNuevo}"><i class="bi bi-pencil-square text-primary"></i> Editar Persona</span>
+                        </h2>
+                        <p class="text-muted mb-0">Complete los campos del formulario</p>
+                    </div>
+                </div>
+
+                <!-- Formulario -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <form th:action="${esNuevo} ? @{/personas/guardar} : @{/personas/actualizar}"
+                              th:object="${persona}" method="post" id="formPersona">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" th:if="${not esNuevo}" th:field="*{idpersona}"/>
+                            <input type="hidden" th:if="${tieneUsuario}" th:field="*{idusuario}"/>
+
+                            <!-- Datos personales -->
+                            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-person-vcard"></i> Datos Personales</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Nombres <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{nombre}" required
+                                           pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" placeholder="Ej: Juan"
+                                           oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '')">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('nombre')}"
+                                         th:errors="*{nombre}"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Apellido Paterno <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{apePaterno}" required
+                                           pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" placeholder="Ej: Perez"
+                                           oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '')">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('apePaterno')}"
+                                         th:errors="*{apePaterno}"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Apellido Materno <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{apeMaterno}" required
+                                           pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" placeholder="Ej: Lopez"
+                                           oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '')">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('apeMaterno')}"
+                                         th:errors="*{apeMaterno}"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">DNI (8 digitos) <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{dni}" maxlength="8"
+                                           minlength="8" pattern="[0-9]{8}" inputmode="numeric" required
+                                           placeholder="12345678"
+                                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('dni')}"
+                                         th:errors="*{dni}"></div>
+                                </div>
+                                <!-- INI - Fecha Nacimiento oculta visualmente por requerimiento del usuario -->
+                                <!--
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Fecha Nacimiento</label>
+                                    <input type="date" class="form-control fecha-nacimiento" th:field="*{fechnac}">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('fechnac')}"
+                                         th:errors="*{fechnac}"></div>
+                                </div>
+                                -->
+                                <!-- FIN - Fecha Nacimiento oculta -->
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Genero</label>
+                                    <select class="form-select" th:field="*{genero}">
+                                        <option value="">-- Seleccionar --</option>
+                                        <option value="M">Masculino</option>
+                                        <option value="F">Femenino</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Estado Civil</label>
+                                    <select class="form-select" th:field="*{estCivil}">
+                                        <option value="">-- Seleccionar --</option>
+                                        <option value="S">Soltero</option>
+                                        <option value="C">Casado</option>
+                                        <option value="D">Divorciado</option>
+                                        <option value="V">Viudo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <!-- Contacto y ubicacion -->
+                            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-geo-alt"></i> Contacto y Ubicacion</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Celular (9 digitos) <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{celular}" maxlength="9"
+                                           minlength="9" pattern="[0-9]{9}" inputmode="numeric" required
+                                           placeholder="987654321"
+                                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('celular')}"
+                                         th:errors="*{celular}"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Correo</label>
+                                    <input type="email" class="form-control" th:field="*{correo}"
+                                           placeholder="correo@ejemplo.com">
+                                </div>
+                                <!-- INI - Distrito oculto visualmente por requerimiento del usuario -->
+                                <!--
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Distrito</label>
+                                    <select class="form-select" th:field="*{iddistrito}">
+                                        <option value="">-- Seleccionar --</option>
+                                        <option th:each="d : ${distritos}"
+                                                th:value="${d.iddistrito}"
+                                                th:text="${d.nomdistrito}"></option>
+                                    </select>
+                                </div>
+                                -->
+                                <!-- FIN - Distrito oculto -->
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Direccion</label>
+                                <input type="text" class="form-control" th:field="*{direccion}"
+                                       placeholder="Av. / Jr. / Calle ...">
+                            </div>
+
+                            <hr class="my-4">
+
+                            <!-- Datos de acceso (USUARIO) -->
+                            <h6 class="fw-bold text-primary mb-3">
+                                <i class="bi bi-shield-lock"></i> Datos de Acceso
+                                <span th:if="${tieneUsuario}" class="badge bg-info ms-2">
+                                    <i class="bi bi-person-check"></i>
+                                    Usuario actual: <strong th:text="${persona.logeo}">user</strong>
+                                    <span th:if="${persona.nomtipoAccesoActual != null}">
+                                        &middot; <span th:text="${persona.nomtipoAccesoActual}">Rol</span>
+                                    </span>
+                                </span>
+                            </h6>
+
+                            <div class="alert alert-info py-2 small mb-3" th:if="${esNuevo}">
+                                <i class="bi bi-info-circle"></i>
+                                Se creara un usuario con las credenciales que indiques aqui.
+                                La clave se guarda encriptada (BCrypt).
+                            </div>
+                            <div class="alert alert-warning py-2 small mb-3" th:unless="${esNuevo}">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <span th:if="${tieneUsuario}">
+                                    Para mantener la clave actual, deja ambos campos de clave vacios.
+                                    Si los llenas, la clave sera reemplazada.
+                                </span>
+                                <span th:unless="${tieneUsuario}">
+                                    Esta persona aun no tiene usuario.
+                                    Si llenas usuario y clave, se creara uno nuevo.
+                                </span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">
+                                        Usuario (Logeo)
+                                        <span class="text-danger" th:if="${esNuevo or not tieneUsuario}">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" th:field="*{logeo}"
+                                           maxlength="30" placeholder="Ej: jperez"
+                                           th:required="${esNuevo or not tieneUsuario}">
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('logeo')}"
+                                         th:errors="*{logeo}"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">
+                                        Clave
+                                        <span class="text-danger" th:if="${esNuevo or not tieneUsuario}">*</span>
+                                        <span class="text-muted small" th:unless="${esNuevo or not tieneUsuario}">(dejar vacia para no cambiar)</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" th:field="*{clave}"
+                                               id="claveInput" minlength="4" maxlength="20"
+                                               th:required="${esNuevo or not tieneUsuario}"
+                                               placeholder="4 a 20 caracteres"
+                                               autocomplete="new-password">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="toggleClave('claveInput', this)">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('clave')}"
+                                         th:errors="*{clave}"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">
+                                        Confirmar Clave
+                                        <span class="text-danger" th:if="${esNuevo or not tieneUsuario}">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" th:field="*{confirmarClave}"
+                                               id="confirmarInput" minlength="4" maxlength="20"
+                                               th:required="${esNuevo or not tieneUsuario}"
+                                               placeholder="Repite la clave"
+                                               autocomplete="new-password">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="toggleClave('confirmarInput', this)">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('confirmarClave')}"
+                                         th:errors="*{confirmarClave}"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">
+                                        Tipo de Acceso
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select" th:field="*{idtipoAcceso}" required>
+                                        <option value="">-- Seleccionar --</option>
+                                        <option th:each="t : ${tiposAcceso}"
+                                                th:value="${t.idtipoAcceso}"
+                                                th:text="${t.nomtipoAcceso}">Tipo</option>
+                                    </select>
+                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('idtipoAcceso')}"
+                                         th:errors="*{idtipoAcceso}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3" th:if="${not esNuevo}">
+                                    <label class="form-label">Estado Persona</label>
+                                    <select class="form-select" th:field="*{estado}">
+                                        <option value="1">Activo</option>
+                                        <option value="0">Inactivo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+                            <div class="row">
+                                <div class="col-md-12 text-end">
+                                    <a th:href="@{/personas}" class="btn btn-outline-secondary me-2">
+                                        <i class="bi bi-x-circle"></i> Cancelar
+                                    </a>
+                                    <button type="submit" class="btn btn-primary px-4" id="btnGuardar">
+                                        <i class="bi bi-check-circle"></i>
+                                        <span th:text="${esNuevo} ? 'Guardar' : 'Actualizar'">Guardar</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <footer class="admin-footer">
+                <small>&copy; 2026 Veterinaria Castillon &mdash; Sistema de Gestion</small>
+            </footer>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{admin/layout_admin :: scripts}"></div>
+<script>
+    (function () {
+        var ahora = new Date();
+        var hoy = ahora.getFullYear() + '-'
+            + String(ahora.getMonth() + 1).padStart(2, '0') + '-'
+            + String(ahora.getDate()).padStart(2, '0');
+        document.querySelectorAll('.fecha-nacimiento').forEach(function (input) {
+            input.setAttribute('max', hoy);
+        });
+    })();
+
+    // Mostrar / ocultar clave
+    function toggleClave(id, btn) {
+        var input = document.getElementById(id);
+        if (!input) return;
+        var icon = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            if (icon) { icon.classList.remove('bi-eye'); icon.classList.add('bi-eye-slash'); }
+        } else {
+            input.type = 'password';
+            if (icon) { icon.classList.remove('bi-eye-slash'); icon.classList.add('bi-eye'); }
+        }
+    }
+
+    // Validacion cliente: claves coinciden
+    (function () {
+        var form = document.getElementById('formPersona');
+        if (!form) return;
+        form.addEventListener('submit', function (e) {
+            var c = document.getElementById('claveInput').value;
+            var cc = document.getElementById('confirmarInput').value;
+            // Solo validar si ambos tienen contenido (para no molestar en edicion vacias)
+            if (c && cc && c !== cc) {
+                e.preventDefault();
+                alert('Las claves no coinciden');
+                return false;
+            }
+            // Evitar doble submit
+            var btn = document.getElementById('btnGuardar');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Guardando...'; }
+        });
+    })();
+</script>
+</body>
+</html>
